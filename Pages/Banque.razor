@@ -1,0 +1,281 @@
+﻿@page "/banque"
+@using BanqueBlazorApp.Models
+
+<PageTitle>Gestion Bancaire</PageTitle>
+
+<div class="container mt-4">
+    <h1 class="text-center mb-4">🏦 Gestion de Comptes Bancaires</h1>
+
+    @if (compteCourant == null)
+    {
+        <!-- Formulaire de création de compte -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h3 class="card-title">Créer vos comptes</h3>
+                <div class="mb-3">
+                    <label class="form-label">Nom du titulaire :</label>
+                    <input type="text" class="form-control" @bind="nomTitulaire" placeholder="Entrez votre nom" />
+                </div>
+                <button class="btn btn-primary btn-lg w-100" @onclick="CreerComptes">
+                    Créer mes comptes
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Informations du titulaire -->
+        <div class="alert alert-info">
+            <h4>👤 Titulaire : @compteCourant.Titulaire</h4>
+        </div>
+
+        @if (!string.IsNullOrEmpty(messageErreur))
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                @messageErreur
+                <button type="button" class="btn-close" @onclick="() => messageErreur = null"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(messageSucces))
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                @messageSucces
+                <button type="button" class="btn-close" @onclick="() => messageSucces = null"></button>
+            </div>
+        }
+
+        <div class="row">
+            <!-- Compte Courant -->
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h3>💳 Compte Courant</h3>
+                        <small>N° @compteCourant.Numero</small>
+                    </div>
+                    <div class="card-body">
+                        <h2 class="text-center mb-4">@compteCourant.Solde.ToString("F2")€</h2>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Montant :</label>
+                            <input type="number" step="0.01" class="form-control" @bind="montantCourant" placeholder="0.00" />
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" @onclick="() => DeposerCourant()">
+                                ➕ Déposer
+                            </button>
+                            <button class="btn btn-warning" @onclick="() => RetirerCourant()">
+                                ➖ Retirer
+                            </button>
+                        </div>
+
+                        <hr />
+                        
+                        <h5>📋 Dernières transactions</h5>
+                        <div class="transactions-list">
+                            @if (compteCourant.Transactions.Count == 0)
+                            {
+                                <p class="text-muted">Aucune transaction</p>
+                            }
+                            else
+                            {
+                                @foreach (var transaction in compteCourant.Transactions.TakeLast(5).Reverse())
+                                {
+                                    <div class="transaction-item">@transaction</div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compte Épargne -->
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white">
+                        <h3>🏦 Compte Épargne</h3>
+                        <small>N° @compteEpargne.Numero</small>
+                    </div>
+                    <div class="card-body">
+                        <h2 class="text-center mb-4">@compteEpargne.Solde.ToString("F2")€</h2>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Montant :</label>
+                            <input type="number" step="0.01" class="form-control" @bind="montantEpargne" placeholder="0.00" />
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" @onclick="() => DeposerEpargne()">
+                                ➕ Déposer
+                            </button>
+                            <button class="btn btn-warning" @onclick="() => RetirerEpargne()">
+                                ➖ Retirer
+                            </button>
+                        </div>
+
+                        <hr />
+                        
+                        <h5>📋 Dernières transactions</h5>
+                        <div class="transactions-list">
+                            @if (compteEpargne.Transactions.Count == 0)
+                            {
+                                <p class="text-muted">Aucune transaction</p>
+                            }
+                            else
+                            {
+                                @foreach (var transaction in compteEpargne.Transactions.TakeLast(5).Reverse())
+                                {
+                                    <div class="transaction-item">@transaction</div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bouton pour télécharger les transactions -->
+        <div class="text-center mt-4">
+            <button class="btn btn-info btn-lg" @onclick="TelechargerTransactions">
+                💾 Télécharger toutes les transactions
+            </button>
+        </div>
+    }
+</div>
+
+<style>
+    .transactions-list {
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 0.9em;
+    }
+
+    .transaction-item {
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        background-color: #f8f9fa;
+        margin-bottom: 5px;
+        border-radius: 4px;
+    }
+
+    .card {
+        border-radius: 10px;
+    }
+
+    .card-header {
+        border-radius: 10px 10px 0 0 !important;
+    }
+</style>
+
+@code {
+    private string nomTitulaire = "";
+    private CompteCourant? compteCourant;
+    private CompteEpargne? compteEpargne;
+    private double montantCourant;
+    private double montantEpargne;
+    private string? messageErreur;
+    private string? messageSucces;
+
+    private void CreerComptes()
+    {
+        if (string.IsNullOrWhiteSpace(nomTitulaire))
+        {
+            messageErreur = "Veuillez entrer un nom de titulaire.";
+            return;
+        }
+
+        compteCourant = new CompteCourant("C1001", nomTitulaire, 1000.0);
+        compteEpargne = new CompteEpargne("E2001", nomTitulaire, 500.0);
+        messageSucces = "Comptes créés avec succès !";
+    }
+
+    private void DeposerCourant()
+    {
+        if (montantCourant <= 0)
+        {
+            messageErreur = "Le montant doit être positif.";
+            return;
+        }
+
+        compteCourant!.Deposer(montantCourant);
+        messageSucces = $"Dépôt de {montantCourant:F2}€ effectué sur le compte courant.";
+        montantCourant = 0;
+        messageErreur = null;
+    }
+
+    private void RetirerCourant()
+    {
+        if (montantCourant <= 0)
+        {
+            messageErreur = "Le montant doit être positif.";
+            return;
+        }
+
+        var resultat = compteCourant!.Retirer(montantCourant);
+        
+        if (resultat.Contains("succès"))
+        {
+            messageSucces = resultat;
+            montantCourant = 0;
+            messageErreur = null;
+        }
+        else
+        {
+            messageErreur = resultat;
+            messageSucces = null;
+        }
+    }
+
+    private void DeposerEpargne()
+    {
+        if (montantEpargne <= 0)
+        {
+            messageErreur = "Le montant doit être positif.";
+            return;
+        }
+
+        compteEpargne!.Deposer(montantEpargne);
+        messageSucces = $"Dépôt de {montantEpargne:F2}€ effectué sur le compte épargne.";
+        montantEpargne = 0;
+        messageErreur = null;
+    }
+
+    private void RetirerEpargne()
+    {
+        if (montantEpargne <= 0)
+        {
+            messageErreur = "Le montant doit être positif.";
+            return;
+        }
+
+        var resultat = compteEpargne!.Retirer(montantEpargne);
+        
+        if (resultat.Contains("succès"))
+        {
+            messageSucces = resultat;
+            montantEpargne = 0;
+            messageErreur = null;
+        }
+        else
+        {
+            messageErreur = resultat;
+            messageSucces = null;
+        }
+    }
+
+    private void TelechargerTransactions()
+    {
+        var contenu = "=== TRANSACTIONS DU COMPTE COURANT ===\n\n";
+        foreach (var t in compteCourant!.Transactions)
+            contenu += t + "\n";
+        
+        contenu += "\n\n=== TRANSACTIONS DU COMPTE ÉPARGNE ===\n\n";
+        foreach (var t in compteEpargne!.Transactions)
+            contenu += t + "\n";
+
+        // Note: Dans Blazor WASM, le téléchargement de fichiers nécessite JavaScript Interop
+        // Pour simplifier, on affiche un message
+        messageSucces = "Fonctionnalité de téléchargement : nécessite JavaScript Interop (voir documentation)";
+    }
+}
